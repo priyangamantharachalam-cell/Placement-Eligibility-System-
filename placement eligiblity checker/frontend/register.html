@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Register - Placement Eligibility System</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+  body { display:flex; height:100vh; }
+  .left {
+    flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center;
+    padding: 40px; background:#fff;
+  }
+  .logo-icon {
+    width:70px; height:70px; background:#6b21a8; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; margin-bottom:15px;
+  }
+  .logo-icon svg { width:35px; height:35px; fill:#fff; }
+  h1 { color:#1e1b2e; font-size:22px; margin-bottom:5px; text-align:center; }
+  .subtitle { color:#555; margin-bottom:25px; font-size:15px; }
+  form { width:100%; max-width:340px; }
+  label { font-size:13px; color:#333; margin-bottom:5px; display:block; }
+  input, select {
+    width:100%; padding:10px 12px; margin-bottom:16px; border:1px solid #ddd;
+    border-radius:6px; font-size:14px; outline:none;
+  }
+  input:focus, select:focus { border-color:#6b21a8; }
+  button {
+    width:100%; padding:11px; background:#6b21a8; color:#fff; border:none;
+    border-radius:6px; font-size:15px; cursor:pointer; margin-top:5px;
+  }
+  button:hover { background:#5b1a91; }
+  .login-link { text-align:center; margin-top:18px; font-size:14px; }
+  .login-link a { color:#6b21a8; text-decoration:none; font-weight:500; }
+  .right {
+    flex:1; background:linear-gradient(135deg,#ede9fe,#f5f3ff);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .right img { max-width:80%; }
+  .error-msg { color:#dc2626; font-size:13px; margin-bottom:10px; display:none; }
+  .success-msg { color:#16a34a; font-size:13px; margin-bottom:10px; display:none; }
+</style>
+</head>
+<body>
+
+<div class="left">
+  <div class="logo-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>
+  </div>
+  <h1>Placement Eligibility System</h1>
+  <p class="subtitle">Placement Officer Registration</p>
+
+  <div class="error-msg" id="errorMsg"></div>
+  <div class="success-msg" id="successMsg"></div>
+
+  <form id="registerForm">
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="Enter your name" required>
+
+    <label>Email</label>
+    <input type="email" id="email" placeholder="Enter your email" required>
+
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Create password" required>
+
+    <label>Confirm Password</label>
+    <input type="password" id="confirmPassword" placeholder="Re-enter password" required>
+
+    <button type="submit">Register</button>
+  </form>
+
+  <p class="login-link">Already have an account? <a href="login.html">Login</a></p>
+</div>
+
+
+
+<script>
+if (location.protocol === 'file:') location.href = 'http://localhost:5000/' + location.pathname.split('/').pop();
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorMsg = document.getElementById('errorMsg');
+  const successMsg = document.getElementById('successMsg');
+  errorMsg.style.display = 'none';
+  successMsg.style.display = 'none';
+
+  const name = document.getElementById('name').value;
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+
+  if (password !== confirmPassword) {
+    errorMsg.textContent = "Passwords do not match!";
+    errorMsg.style.display = 'block';
+    return;
+  }
+
+  try {
+    const res = await fetch('http://localhost:5000/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, role: 'officer' })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      successMsg.textContent = data.message;
+      successMsg.style.display = 'block';
+      setTimeout(() => window.location.href = 'login.html', 1500);
+    } else {
+      errorMsg.textContent = data.msg || 'Registration failed';
+      errorMsg.style.display = 'block';
+    }
+  } catch (err) {
+    errorMsg.textContent = "Backend server run aagala. backend folder la npm start pannunga.";
+    errorMsg.style.display = 'block';
+  }
+});
+</script>
+
+</body>
+</html>

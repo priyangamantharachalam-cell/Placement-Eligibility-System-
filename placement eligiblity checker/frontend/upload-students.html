@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Upload Students - Placement Eligibility System</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+  body { display:flex; height:100vh; background:#f5f6fa; }
+
+  .sidebar {
+    width:260px; background:#1e1b2e; color:#fff; display:flex; flex-direction:column;
+    padding:25px 0; flex-shrink:0;
+  }
+  .sidebar-logo {
+    display:flex; align-items:center; gap:10px; padding:0 25px 30px 25px;
+    font-weight:bold; font-size:20px; border-bottom:1px solid #33304a; margin-bottom:20px;
+  }
+  .sidebar-logo span { color:#a855f7; }
+  .nav-item {
+    display:flex; align-items:center; gap:14px; padding:16px 25px; color:#c9c7d6;
+    text-decoration:none; font-size:16px; cursor:pointer; transition:0.2s;
+  }
+  .nav-item:hover { background:#2a2740; color:#fff; }
+  .nav-item.active { background:#6b21a8; color:#fff; border-radius:0 25px 25px 0; margin-right:20px; }
+  .nav-icon { font-size:19px; width:24px; text-align:center; }
+  .logout-item { margin-top:auto; }
+
+  .main { flex:1; overflow-y:auto; padding:40px 50px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:35px; }
+  .topbar h2 { color:#1e1b2e; font-size:32px; }
+  .welcome-text { color:#555; font-size:16px; }
+  .welcome-text b { color:#1e1b2e; }
+
+  .content-box {
+    background:#fff; border-radius:14px; padding:40px; box-shadow:0 2px 8px rgba(0,0,0,0.08);
+    text-align:center; color:#999; font-size:18px;
+  }
+  .upload-area {
+  border:2px dashed #d4b8f0; border-radius:12px; padding:50px 20px; text-align:center;
+  cursor:pointer; transition:0.2s;
+}
+.upload-area:hover { background:#faf5ff; border-color:#9333ea; }
+.upload-msg {
+  padding:12px; border-radius:8px; margin-bottom:15px; font-size:14px; display:none;
+}
+.upload-success { background:#dcfce7; color:#16a34a; display:block; }
+.upload-error { background:#fee2e2; color:#dc2626; display:block; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo"><span>PES</span> Placement System</div>
+  <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+  <a class="nav-item" href="upload-students.html"><span class="nav-icon">📁</span> Upload Students</a>
+  <a class="nav-item" href="upload-drive.html"><span class="nav-icon">🏢</span> Upload Drive</a>
+  <a class="nav-item" href="fetch-students.html"><span class="nav-icon">🔍</span> Fetch Students</a>
+  <a class="nav-item" href="drive-history.html"><span class="nav-icon">🕓</span> Drive History</a>
+  <a class="nav-item logout-item" id="logoutBtn" href="#"><span class="nav-icon">🚪</span> Logout</a>
+</div>
+<div class="main">
+  <div class="topbar">
+    <h2>Upload Students</h2>
+    <p class="welcome-text">Welcome, <b id="officerName">Officer</b></p>
+  </div>
+
+  <div class="content-box">
+    <div class="content-box" style="text-align:left;">
+  <div class="upload-msg" id="uploadMsg"></div>
+
+  <div class="upload-area" id="dropArea">
+    <div style="font-size:40px; margin-bottom:10px;">📤</div>
+    <p style="font-size:16px; color:#333; margin-bottom:5px;">Drag and drop file here, or click to browse</p>
+    <p style="font-size:13px; color:#999;">Only .xls, .xlsx files are allowed</p>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+  </div>
+
+  <div id="fileName" style="margin-top:15px; font-size:14px; color:#555;"></div>
+
+  <button id="uploadBtn" style="margin-top:20px; padding:12px 30px; background:#6b21a8; color:#fff; border:none; border-radius:8px; font-size:15px; cursor:pointer;">
+    Upload
+  </button>
+
+  <div style="margin-top:25px; padding:15px; background:#f9f9f9; border-radius:8px; font-size:13px; color:#666;">
+    <b>Required Excel Columns:</b> Roll No, Name, Email, Phone, Department, Batch, 10th %, 12th %, CGPA, Active Backlogs, Resume Link
+  </div>
+</div>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (location.protocol === 'file:') location.href = 'http://localhost:5000/' + location.pathname.split('/').pop() + location.search;
+if (!token) window.location.href = 'login.html';
+document.getElementById('officerName').textContent = localStorage.getItem('name') || 'Officer';
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('name');
+  window.location.href = 'login.html';
+});
+const dropArea = document.getElementById('dropArea');
+const fileInput = document.getElementById('fileInput');
+const fileNameDisplay = document.getElementById('fileName');
+const uploadBtn = document.getElementById('uploadBtn');
+const uploadMsg = document.getElementById('uploadMsg');
+let selectedFile = null;
+
+dropArea.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+  selectedFile = e.target.files[0];
+  if (selectedFile) {
+    fileNameDisplay.textContent = `Selected: ${selectedFile.name}`;
+  }
+});
+
+uploadBtn.addEventListener('click', async () => {
+  if (!selectedFile) {
+    uploadMsg.textContent = 'Please select a file first';
+    uploadMsg.className = 'upload-msg upload-error';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+
+  uploadBtn.textContent = 'Uploading...';
+  uploadBtn.disabled = true;
+
+  try {
+    const res = await fetch('http://localhost:5000/upload-students', {
+      method: 'POST',
+      headers: { 'Authorization': token },
+      body: formData
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      uploadMsg.textContent = data.message;
+      uploadMsg.className = 'upload-msg upload-success';
+      selectedFile = null;
+      fileNameDisplay.textContent = '';
+      fileInput.value = '';
+    } else {
+      uploadMsg.textContent = data.msg || 'Upload failed';
+      uploadMsg.className = 'upload-msg upload-error';
+    }
+
+  } catch (err) {
+    uploadMsg.textContent = 'Backend server run aagala. backend folder la npm start pannunga.';
+    uploadMsg.className = 'upload-msg upload-error';
+  }
+
+  uploadBtn.textContent = 'Upload';
+  uploadBtn.disabled = false;
+});
+</script>
+
+</body>
+</html>

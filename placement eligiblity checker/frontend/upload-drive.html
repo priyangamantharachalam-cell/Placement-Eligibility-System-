@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Upload Drive - Placement Eligibility System</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+  body { display:flex; height:100vh; background:#f5f6fa; }
+  .sidebar { width:260px; background:#1e1b2e; color:#fff; display:flex; flex-direction:column; padding:25px 0; flex-shrink:0; }
+  .sidebar-logo { display:flex; align-items:center; gap:10px; padding:0 25px 30px 25px; font-weight:bold; font-size:20px; border-bottom:1px solid #33304a; margin-bottom:20px; }
+  .sidebar-logo span { color:#a855f7; }
+  .nav-item { display:flex; align-items:center; gap:14px; padding:16px 25px; color:#c9c7d6; text-decoration:none; font-size:16px; cursor:pointer; transition:0.2s; }
+  .nav-item:hover { background:#2a2740; color:#fff; }
+  .nav-item.active { background:#6b21a8; color:#fff; border-radius:0 25px 25px 0; margin-right:20px; }
+  .nav-icon { font-size:19px; width:24px; text-align:center; }
+  .logout-item { margin-top:auto; }
+  .main { flex:1; overflow-y:auto; padding:40px 50px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:35px; }
+  .topbar h2 { color:#1e1b2e; font-size:32px; }
+  .welcome-text { color:#555; font-size:16px; }
+  .welcome-text b { color:#1e1b2e; }
+  .content-box { background:#fff; border-radius:14px; padding:40px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:25px; }
+  .form-group label { display:block; font-size:14px; color:#555; margin-bottom:6px; }
+  .form-group input, .form-group select { width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; outline:none; }
+  .form-group input:focus, .form-group select:focus { border-color:#6b21a8; }
+  .submit-btn { padding:12px 30px; background:#6b21a8; color:#fff; border:none; border-radius:8px; font-size:15px; cursor:pointer; }
+  .submit-btn:hover { background:#5b1a91; }
+  .form-msg { padding:12px; border-radius:8px; margin-bottom:15px; font-size:14px; display:none; }
+  .form-success { background:#dcfce7; color:#16a34a; display:block; }
+  .form-error { background:#fee2e2; color:#dc2626; display:block; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo"><span>PES</span> Placement System</div>
+  <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+  <a class="nav-item" href="upload-students.html"><span class="nav-icon">📁</span> Upload Students</a>
+  <a class="nav-item active" href="upload-drive.html"><span class="nav-icon">🏢</span> Upload Drive</a>
+  <a class="nav-item" href="fetch-students.html"><span class="nav-icon">🔍</span> Fetch Students</a>
+  <a class="nav-item" href="drive-history.html"><span class="nav-icon">🕓</span> Drive History</a>
+  <a class="nav-item logout-item" id="logoutBtn" href="#"><span class="nav-icon">🚪</span> Logout</a>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h2>Upload Drive</h2>
+    <p class="welcome-text">Welcome, <b id="officerName">Officer</b></p>
+  </div>
+
+  <div class="content-box">
+    <h3 style="margin-bottom:20px; color:#1e1b2e;">Company Requirements</h3>
+    <div class="form-msg" id="formMsg"></div>
+
+    <form id="driveForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Company Name</label>
+          <input type="text" id="companyName" placeholder="Enter company name" required>
+        </div>
+        <div class="form-group">
+          <label>Drive Date</label>
+          <input type="date" id="driveDate" required>
+        </div>
+        <div class="form-group">
+          <label>Minimum CGPA</label>
+          <input type="number" id="minCgpa" step="0.1" placeholder="e.g. 7.0">
+        </div>
+        <div class="form-group">
+          <label>Minimum 10th %</label>
+          <input type="number" id="min10th" step="0.1" placeholder="e.g. 60">
+        </div>
+        <div class="form-group">
+          <label>Minimum 12th %</label>
+          <input type="number" id="min12th" step="0.1" placeholder="e.g. 60">
+        </div>
+        <div class="form-group">
+          <label>Max Active Backlogs</label>
+          <input type="number" id="maxBacklogs" placeholder="e.g. 0">
+        </div>
+        <div class="form-group">
+          <label>Allowed Departments</label>
+          <select id="allowedDepartments">
+            <option value="All">All Departments</option>
+            <option value="CSE">CSE</option>
+            <option value="IT">IT</option>
+            <option value="ECE">ECE</option>
+            <option value="EEE">EEE</option>
+            <option value="MECH">MECH</option>
+            <option value="CIVIL">CIVIL</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Required Skills (comma separated)</label>
+          <input type="text" id="requiredSkills" placeholder="e.g. python, react, sql">
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn">Save Drive</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+if (location.protocol === 'file:') location.href = 'http://localhost:5000/' + location.pathname.split('/').pop() + location.search;
+  if (!token) {
+    window.location.href = 'login.html';
+  }
+
+  const officerNameEl = document.getElementById('officerName');
+  if (officerNameEl) {
+    officerNameEl.textContent = localStorage.getItem('name') || 'Officer';
+  }
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function () {
+      localStorage.removeItem('token');
+      localStorage.removeItem('name');
+      window.location.href = 'login.html';
+    });
+  }
+
+  const driveForm = document.getElementById('driveForm');
+  const formMsg = document.getElementById('formMsg');
+
+  driveForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    formMsg.style.display = 'none';
+
+    const payload = {
+      companyName: document.getElementById('companyName').value,
+      driveDate: document.getElementById('driveDate').value,
+      minCgpa: document.getElementById('minCgpa').value,
+      min10th: document.getElementById('min10th').value,
+      min12th: document.getElementById('min12th').value,
+      maxBacklogs: document.getElementById('maxBacklogs').value,
+      allowedDepartments: document.getElementById('allowedDepartments').value,
+      requiredSkills: document.getElementById('requiredSkills').value
+    };
+
+    fetch('http://localhost:5000/create-drive', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token
+      },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, data: data };
+        });
+      })
+      .then(function (result) {
+        if (result.ok) {
+          formMsg.textContent = result.data.message + ' — Go to "Fetch Students" to get eligible students.';
+          formMsg.className = 'form-msg form-success';
+          driveForm.reset();
+        } else {
+          formMsg.textContent = result.data.msg || 'Failed to save drive';
+          formMsg.className = 'form-msg form-error';
+        }
+      })
+      .catch(function (err) {
+        formMsg.textContent = 'Server error: ' + err.message;
+        formMsg.className = 'form-msg form-error';
+      });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fetch Students - Placement Eligibility System</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+  body { display:flex; height:100vh; background:#f5f6fa; }
+  .sidebar { width:260px; background:#1e1b2e; color:#fff; display:flex; flex-direction:column; padding:25px 0; flex-shrink:0; }
+  .sidebar-logo { display:flex; align-items:center; gap:10px; padding:0 25px 30px 25px; font-weight:bold; font-size:20px; border-bottom:1px solid #33304a; margin-bottom:20px; }
+  .sidebar-logo span { color:#a855f7; }
+  .nav-item { display:flex; align-items:center; gap:14px; padding:16px 25px; color:#c9c7d6; text-decoration:none; font-size:16px; cursor:pointer; transition:0.2s; }
+  .nav-item:hover { background:#2a2740; color:#fff; }
+  .nav-item.active { background:#6b21a8; color:#fff; border-radius:0 25px 25px 0; margin-right:20px; }
+  .nav-icon { font-size:19px; width:24px; text-align:center; }
+  .logout-item { margin-top:auto; }
+  .main { flex:1; overflow-y:auto; padding:40px 50px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:35px; }
+  .topbar h2 { color:#1e1b2e; font-size:32px; }
+  .welcome-text { color:#555; font-size:16px; }
+  .welcome-text b { color:#1e1b2e; }
+  .content-box { background:#fff; border-radius:14px; padding:30px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:25px; }
+  .drive-select-row { display:flex; gap:15px; align-items:flex-end; }
+  .form-group { flex:1; }
+  .form-group label { display:block; font-size:14px; color:#555; margin-bottom:6px; }
+  .form-group select { width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:8px; font-size:14px; }
+  .fetch-btn { padding:10px 25px; background:#6b21a8; color:#fff; border:none; border-radius:8px; font-size:14px; cursor:pointer; }
+  .fetch-btn:hover { background:#5b1a91; }
+  .summary-row { display:flex; gap:20px; margin-bottom:20px; }
+  .summary-card { background:#f9f9f9; border-radius:10px; padding:20px 30px; flex:1; }
+  .summary-card p { color:#777; font-size:14px; margin-bottom:8px; }
+  .summary-card h3 { color:#1e1b2e; font-size:26px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:12px 10px; font-size:14px; border-bottom:1px solid #f0f0f0; }
+  th { color:#888; font-weight:600; }
+  td a { color:#6b21a8; text-decoration:none; }
+  .skill-tag { display:inline-block; background:#f3e8ff; color:#9333ea; padding:2px 8px; border-radius:5px; font-size:11px; margin:2px; }
+  .no-data { text-align:center; color:#999; padding:30px; }
+  .form-msg { padding:12px; border-radius:8px; margin-bottom:15px; font-size:14px; display:none; }
+  .form-success { background:#dcfce7; color:#16a34a; display:block; }
+  .form-error { background:#fee2e2; color:#dc2626; display:block; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo"><span>PES</span> Placement System</div>
+  <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+  <a class="nav-item" href="upload-students.html"><span class="nav-icon">📁</span> Upload Students</a>
+  <a class="nav-item" href="upload-drive.html"><span class="nav-icon">🏢</span> Upload Drive</a>
+  <a class="nav-item active" href="fetch-students.html"><span class="nav-icon">🔍</span> Fetch Students</a>
+  <a class="nav-item" href="drive-history.html"><span class="nav-icon">🕓</span> Drive History</a>
+  <a class="nav-item logout-item" id="logoutBtn" href="#"><span class="nav-icon">🚪</span> Logout</a>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h2>Fetch Students</h2>
+    <p class="welcome-text">Welcome, <b id="officerName">Officer</b></p>
+  </div>
+
+  <div class="content-box">
+    <div class="form-msg" id="formMsg"></div>
+    <div class="drive-select-row">
+      <div class="form-group">
+        <label>Select Drive</label>
+        <select id="driveSelect"><option value="">Loading drives...</option></select>
+      </div>
+      <button class="fetch-btn" id="fetchBtn">Fetch Eligible Students</button>
+    </div>
+  </div>
+
+  <div class="content-box" id="resultsBox" style="display:none;">
+    <div class="summary-row">
+      <div class="summary-card"><p>Eligible Students</p><h3 id="eligibleCount">0</h3></div>
+      <div class="summary-card"><p>Not Eligible</p><h3 id="notEligibleCount">0</h3></div>
+    </div>
+    <table>
+      <thead><tr><th>Roll No</th><th>Name</th><th>Dept</th><th>CGPA</th><th>Backlogs</th><th>Skills</th><th>Resume</th></tr></thead>
+      <tbody id="studentsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem('token');
+if (location.protocol === 'file:') location.href = 'http://localhost:5000/' + location.pathname.split('/').pop() + location.search;
+if (!token) window.location.href = 'login.html';
+document.getElementById('officerName').textContent = localStorage.getItem('name') || 'Officer';
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('name');
+  window.location.href = 'login.html';
+});
+
+async function loadDrives() {
+  const select = document.getElementById('driveSelect');
+  try {
+    const res = await fetch('http://localhost:5000/drives', { headers: { 'Authorization': token } });
+    const drives = await res.json();
+
+    if (drives.length === 0) {
+      select.innerHTML = '<option value="">No drives found - create one first</option>';
+      return;
+    }
+
+    select.innerHTML = '<option value="">-- Select a drive --</option>' +
+      drives.map(d => `<option value="${d._id}">${d.companyName} (${new Date(d.driveDate).toLocaleDateString()}) - ${d.status}</option>`).join('');
+
+  } catch (err) {
+    select.innerHTML = '<option value="">Failed to load drives</option>';
+  }
+}
+
+document.getElementById('fetchBtn').addEventListener('click', async () => {
+  const driveId = document.getElementById('driveSelect').value;
+  const formMsg = document.getElementById('formMsg');
+  formMsg.style.display = 'none';
+
+  if (!driveId) {
+    formMsg.textContent = 'Please select a drive first';
+    formMsg.className = 'form-msg form-error';
+    return;
+  }
+
+  try {
+    const res = await fetch(`http://localhost:5000/drives/${driveId}/fetch-eligible`, {
+      method: 'POST',
+      headers: { 'Authorization': token }
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      formMsg.textContent = data.message;
+      formMsg.className = 'form-msg form-success';
+
+      document.getElementById('resultsBox').style.display = 'block';
+      document.getElementById('eligibleCount').textContent = data.eligibleCount;
+      document.getElementById('notEligibleCount').textContent = data.notEligibleCount;
+
+      const tbody = document.getElementById('studentsBody');
+      if (data.eligibleStudents.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="no-data">No eligible students found</td></tr>';
+      } else {
+        tbody.innerHTML = data.eligibleStudents.map(s => `
+          <tr>
+            <td>${s.rollNo}</td>
+            <td>${s.name}</td>
+            <td>${s.department}</td>
+            <td>${s.cgpa}</td>
+            <td>${s.activeBacklogs}</td>
+            <td>${(s.resumeSkills || []).map(sk => `<span class="skill-tag">${sk}</span>`).join('') || '-'}</td>
+            <td>${s.resumeLink ? `<a href="${s.resumeLink}" target="_blank">View</a>` : '-'}</td>
+          </tr>
+        `).join('');
+      }
+    } else {
+      formMsg.textContent = data.msg || 'Fetch failed';
+      formMsg.className = 'form-msg form-error';
+    }
+  } catch (err) {
+    formMsg.textContent = 'Backend server run aagala. backend folder la npm start pannunga.';
+    formMsg.className = 'form-msg form-error';
+  }
+});
+
+loadDrives();
+</script>
+
+</body>
+</html>

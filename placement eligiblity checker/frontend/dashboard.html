@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard - Placement Eligibility System</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', sans-serif; }
+html { font-size:16px; }
+body { display:flex; height:100vh; background:#f5f6fa; }
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  width:260px; background:#1e1b2e; color:#fff; display:flex; flex-direction:column;
+  padding:25px 0; flex-shrink:0;
+}
+.sidebar-logo {
+  display:flex; align-items:center; gap:10px; padding:0 25px 30px 25px;
+  font-weight:bold; font-size:20px; border-bottom:1px solid #33304a; margin-bottom:20px;
+}
+.sidebar-logo span { color:#a855f7; }
+.nav-item {
+  display:flex; align-items:center; gap:14px; padding:16px 25px; color:#c9c7d6;
+  text-decoration:none; font-size:16px; cursor:pointer; transition:0.2s;
+}
+.nav-item:hover { background:#2a2740; color:#fff; }
+.nav-item.active { background:#6b21a8; color:#fff; border-radius:0 25px 25px 0; margin-right:20px; }
+.nav-icon { font-size:19px; width:24px; text-align:center; }
+.logout-item { margin-top:auto; }
+
+/* ===== MAIN CONTENT ===== */
+.main { flex:1; overflow-y:auto; padding:40px 50px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:35px; }
+.topbar h2 { color:#1e1b2e; font-size:32px; }
+.welcome-text { color:#555; font-size:16px; }
+.welcome-text b { color:#1e1b2e; }
+
+/* ===== STAT CARDS ===== */
+.cards-grid {
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:24px; margin-bottom:40px;
+}
+.card {
+  background:#fff; border-radius:14px; padding:28px; box-shadow:0 2px 8px rgba(0,0,0,0.08);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.card-info p { color:#777; font-size:15px; margin-bottom:10px; }
+.card-info h3 { color:#1e1b2e; font-size:34px; }
+.card-icon {
+  width:60px; height:60px; border-radius:12px; display:flex; align-items:center;
+  justify-content:center; font-size:28px;
+}
+.icon-purple { background:#f3e8ff; color:#9333ea; }
+.icon-green { background:#dcfce7; color:#16a34a; }
+.icon-blue { background:#dbeafe; color:#2563eb; }
+.icon-orange { background:#ffedd5; color:#ea580c; }
+
+/* ===== TABLE ===== */
+.table-section {
+  background:#fff; border-radius:14px; padding:28px; box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+.table-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.table-header h3 { font-size:20px; color:#1e1b2e; }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:16px 12px; font-size:15px; border-bottom:1px solid #f0f0f0; }
+th { color:#888; font-weight:600; }
+td { color:#333; }
+.no-data { text-align:center; color:#999; padding:40px; font-size:16px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo"><span>PES</span> Placement System</div>
+  <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+  <a class="nav-item" href="upload-students.html"><span class="nav-icon">📁</span> Upload Students</a>
+  <a class="nav-item" href="upload-drive.html"><span class="nav-icon">🏢</span> Upload Drive</a>
+  <a class="nav-item" href="fetch-students.html"><span class="nav-icon">🔍</span> Fetch Students</a>
+  <a class="nav-item" href="drive-history.html"><span class="nav-icon">🕓</span> Drive History</a>
+  <a class="nav-item logout-item" id="logoutBtn" href="#"><span class="nav-icon">🚪</span> Logout</a>
+</div>
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="topbar">
+    <h2>Dashboard</h2>
+    <p class="welcome-text">Welcome, <b id="officerName">Officer</b></p>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card">
+      <div class="card-info"><p>Total Students</p><h3 id="totalStudents">0</h3></div>
+      <div class="card-icon icon-purple">👥</div>
+    </div>
+    <div class="card">
+      <div class="card-info"><p>Eligible Students</p><h3 id="eligibleStudents">0</h3></div>
+      <div class="card-icon icon-green">✅</div>
+    </div>
+    <div class="card">
+      <div class="card-info"><p>Companies Visited</p><h3 id="companiesVisited">0</h3></div>
+      <div class="card-icon icon-blue">🏢</div>
+    </div>
+    <div class="card">
+      <div class="card-info"><p>Drives Conducted</p><h3 id="drivesConducted">0</h3></div>
+      <div class="card-icon icon-orange">📅</div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <div class="table-header">
+      <h3>Recent Drives</h3>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Company</th><th>Drive Date</th><th>Eligible</th><th>Not Eligible</th></tr>
+      </thead>
+      <tbody id="recentDrivesBody">
+        <tr><td colspan="4" class="no-data">No drives conducted yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ===== Protect Page: Check Login =====
+const token = localStorage.getItem('token');
+if (location.protocol === 'file:') location.href = 'http://localhost:5000/' + location.pathname.split('/').pop() + location.search;
+if (!token) {
+  window.location.href = 'login.html';
+}
+
+document.getElementById('officerName').textContent = localStorage.getItem('name') || 'Officer';
+
+// ===== Logout =====
+document.getElementById('logoutBtn').addEventListener('click', () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('name');
+  window.location.href = 'login.html';
+});
+
+// ===== Fetch Dashboard Stats =====
+async function loadDashboard() {
+  try {
+    const res = await fetch('http://localhost:5000/dashboard-stats', {
+      headers: { 'Authorization': token }
+    });
+
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('token');
+        window.location.href = 'login.html';
+      }
+      return;
+    }
+
+    const data = await res.json();
+
+    document.getElementById('totalStudents').textContent = data.totalStudents;
+    document.getElementById('eligibleStudents').textContent = data.eligibleStudents;
+    document.getElementById('companiesVisited').textContent = data.companiesVisited;
+    document.getElementById('drivesConducted').textContent = data.drivesConducted;
+
+    const tbody = document.getElementById('recentDrivesBody');
+    if (data.recentDrives.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="no-data">No drives conducted yet</td></tr>';
+    } else {
+      tbody.innerHTML = data.recentDrives.map(d => `
+        <tr>
+          <td>${d.companyName}</td>
+          <td>${new Date(d.driveDate).toLocaleDateString()}</td>
+          <td>${d.eligibleCount}</td>
+          <td>${d.notEligibleCount}</td>
+        </tr>
+      `).join('');
+    }
+
+  } catch (err) {
+    console.error('Dashboard load failed:', err);
+  }
+}
+
+loadDashboard();
+</script>
+
+</body>
+</html>
